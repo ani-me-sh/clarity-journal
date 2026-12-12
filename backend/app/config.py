@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     mongodb_uri: str = Field(min_length=1)
     mongodb_db: str = "clarity"
 
+    jwt_secret: str = Field(min_length=32)
+    access_token_minutes: int = Field(default=60, ge=1)
+
 
 def load_settings() -> Settings:
     try:

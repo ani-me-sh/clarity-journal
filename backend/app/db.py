@@ -39,6 +39,12 @@ def get_db() -> AsyncDatabase:
     return _client[settings.mongodb_db]
 
 
+async def ensure_indexes() -> None:
+    # Idempotent: creating an index that already exists is a no-op.
+    db = get_db()
+    await db.users.create_index("email", unique=True)
+
+
 async def ping() -> bool:
     try:
         await get_db().command("ping")
