@@ -1,0 +1,47 @@
+import logging
+
+from pymongo import AsyncMongoClient
+from pymongo.asynchronous.database import AsyncDatabase
+from pymongo.errors import PyMongoError
+
+from app.config import settings
+
+log = logging.getLogger("clarity")
+
+# One client per process: it owns a connection pool that every request shares.
+_client: AsyncMongoClient | None = None
+
+
+async def connect() -> None:
+    global _client
+    _client = AsyncMongoClient(settings.mongodb_uri, serverSelectionTimeoutMS=5000, tz_aware=True)
+    try:
+        await _client.admin.command("ping")
+    except PyMongoError as exc:
+        await _client.close()
+        _client = None
+        reason = str(exc).split(",")[0][:150]
+        raise RuntimeError(
+            f"[db] Cannot reach MongoDB ({exc.__class__.__name__}: {reason}). "
+            "Check MONGODB_URI, the DB user's password and Atlas Network Access."
+        ) from None
+    log.info("[db] connected to database '%s'", settings.mongodb_db)
+
+
+async def close() -> None:
+    if _client is not None:
+        await _client.close()
+
+
+def get_db() -> AsyncDatabase:
+    if _client is None:
+        raise RuntimeError("[db] not connected")
+    return _client[settings.mongodb_db]
+
+
+async def ping() -> bool:
+    try:
+        await get_db().command("ping")
+        return True
+    except (PyMongoError, RuntimeError):
+        return False

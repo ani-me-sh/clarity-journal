@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 
 export default function App() {
-  const [status, setStatus] = useState('checking…')
+  const [health, setHealth] = useState({ status: 'checking…', db: 'checking…' })
 
   useEffect(() => {
     // Relative URL: the browser calls :5173, the Vite proxy forwards to FastAPI on :8000.
+    // A 503 still has a JSON body ({status, db}), so read it either way.
     fetch('/api/health')
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((data) => setStatus(data.status))
-      .catch((err) => setStatus(`unreachable (${err.message})`))
+      .then((res) => res.json())
+      .then(setHealth)
+      .catch((err) => setHealth({ status: `unreachable (${err.message})`, db: '?' }))
   }, [])
 
   return (
@@ -16,7 +17,10 @@ export default function App() {
       <div className="rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
         <h1 className="text-2xl font-semibold">Clarity Journal</h1>
         <p className="mt-2 text-stone-600">
-          API: <span className="font-mono font-medium">{status}</span>
+          API: <span className="font-mono font-medium">{health.status}</span>
+        </p>
+        <p className="text-stone-600">
+          DB: <span className="font-mono font-medium">{health.db}</span>
         </p>
       </div>
     </main>
