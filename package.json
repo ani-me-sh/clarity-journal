@@ -1,0 +1,13 @@
+{
+  "name": "clarity-journal",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "uv run --directory backend uvicorn app.main:app --reload --host 127.0.0.1 --port 8000",
+    "dev:web": "npm --prefix frontend run dev",
+    "test": "uv run --directory backend python -m pytest"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
+  }
+}

@@ -1,2 +1,22 @@
+# dependencies and builds
+node_modules/
+dist/
+.vite/
+coverage/
+
+# python
 .venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# secrets: only .env.example is committed
 .env
+.env.*
+!.env.example
+
+# noise
+*.log
+.DS_Store
+Thumbs.db
