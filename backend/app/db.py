@@ -43,6 +43,9 @@ async def ensure_indexes() -> None:
     # Idempotent: creating an index that already exists is a no-op.
     db = get_db()
     await db.users.create_index("email", unique=True)
+    await db.habits.create_index([("user_id", 1), ("created_at", 1)])
+    # Serves "this user's entries, newest day first" and date-range filters.
+    await db.entries.create_index([("user_id", 1), ("entry_date", -1)])
 
 
 async def ping() -> bool:

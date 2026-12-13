@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 
 from app import db
 from app.auth.routes import router as auth_router
+from app.habits.routes import router as habits_router
+from app.journals.routes import router as entries_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -22,6 +24,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Clarity Journal API", lifespan=lifespan)
 app.include_router(auth_router)
+app.include_router(habits_router)
+app.include_router(entries_router)
 
 
 @app.get("/api/health")
