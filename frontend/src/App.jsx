@@ -1,28 +1,26 @@
-import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router'
+import ProtectedRoute from './auth/ProtectedRoute.jsx'
+import Layout from './components/Layout.jsx'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import Register from './pages/Register.jsx'
 
 export default function App() {
-  const [health, setHealth] = useState({ status: 'checking…', db: 'checking…' })
-
-  useEffect(() => {
-    // Relative URL: the browser calls :5173, the Vite proxy forwards to FastAPI on :8000.
-    // A 503 still has a JSON body ({status, db}), so read it either way.
-    fetch('/api/health')
-      .then((res) => res.json())
-      .then(setHealth)
-      .catch((err) => setHealth({ status: `unreachable (${err.message})`, db: '?' }))
-  }, [])
-
   return (
-    <main className="min-h-screen bg-stone-50 text-stone-800 grid place-items-center">
-      <div className="rounded-xl border border-stone-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-semibold">Clarity Journal</h1>
-        <p className="mt-2 text-stone-600">
-          API: <span className="font-mono font-medium">{health.status}</span>
-        </p>
-        <p className="text-stone-600">
-          DB: <span className="font-mono font-medium">{health.db}</span>
-        </p>
-      </div>
-    </main>
+    <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/register" element={<Register />} />
+      {/* Every route inside this one needs a logged-in user and shares the Layout. */}
+      <Route
+        element={
+          <ProtectedRoute>
+            <Layout />
+          </ProtectedRoute>
+        }
+      >
+        <Route path="/" element={<Home />} />
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   )
 }
