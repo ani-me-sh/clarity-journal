@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { api, clearToken, getToken, setOnUnauthorized, setToken } from '../api/client.js'
+import { api, refreshSession, setAccessToken, setOnAuthLost } from '../api/client.js'
 
 const AuthContext = createContext(null)
 
@@ -8,22 +8,18 @@ export function AuthProvider({ children }) {
   const [ready, setReady] = useState(false)
 
   useEffect(() => {
-    setOnUnauthorized(() => setUser(null))
-    // On page load: if a token is stored, ask the API who we are.
-    if (!getToken()) {
-      setReady(true)
-      return
-    }
-    api('/api/me')
+    setOnAuthLost(() => setUser(null))
+    // On page load there is no access token in memory. If the refresh cookie is still valid,
+    // this gets a new access token and the user back: the session survives a reload.
+    refreshSession()
       .then(setUser)
-      .catch(() => clearToken())
       .finally(() => setReady(true))
   }, [])
 
   async function login(email, password) {
-    const { access_token } = await api('/api/auth/login', { method: 'POST', body: { email, password } })
-    setToken(access_token)
-    setUser(await api('/api/me'))
+    const data = await api('/api/auth/login', { method: 'POST', body: { email, password } })
+    setAccessToken(data.access_token)
+    setUser(data.user)
   }
 
   async function register(form) {
@@ -31,13 +27,22 @@ export function AuthProvider({ children }) {
     await login(form.email, form.password)
   }
 
-  function logout() {
-    clearToken()
+  async function logout() {
+    await api('/api/auth/logout', { method: 'POST' }).catch(() => {})
+    setAccessToken(null)
+    setUser(null)
+  }
+
+  async function logoutEverywhere() {
+    await api('/api/auth/logout-all', { method: 'POST' }).catch(() => {})
+    setAccessToken(null)
     setUser(null)
   }
 
   // React 19: a context object can be rendered directly as its provider.
-  return <AuthContext value={{ user, ready, login, register, logout }}>{children}</AuthContext>
+  return (
+    <AuthContext value={{ user, ready, login, register, logout, logoutEverywhere }}>{children}</AuthContext>
+  )
 }
 
 export function useAuth() {

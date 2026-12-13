@@ -8,7 +8,7 @@ const links = [
 ]
 
 export default function Layout() {
-  const { user, logout } = useAuth()
+  const { user, logout, logoutEverywhere } = useAuth()
 
   return (
     <div className="flex min-h-screen flex-col bg-stone-50 text-stone-800">
@@ -33,6 +33,9 @@ export default function Layout() {
             <span className="text-stone-500">{user.display_name}</span>
             <Button variant="ghost" onClick={logout}>
               Log out
+            </Button>
+            <Button variant="ghost" onClick={logoutEverywhere} title="End every session, on every device">
+              Log out everywhere
             </Button>
           </div>
         </div>
