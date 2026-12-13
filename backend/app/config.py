@@ -12,7 +12,10 @@ class Settings(BaseSettings):
     mongodb_db: str = "clarity"
 
     jwt_secret: str = Field(min_length=32)
-    access_token_minutes: int = Field(default=60, ge=1)
+    access_token_minutes: int = Field(default=15, ge=1)
+    refresh_token_days: int = Field(default=14, ge=1)
+    cookie_secure: bool = False  # true in production (HTTPS only)
+    app_origin: str = "http://localhost:5173"  # where the browser app lives; checked on refresh/logout
 
 
 def load_settings() -> Settings:

@@ -31,9 +31,10 @@ class UserOut(BaseModel):
     timezone: str
 
 
-class TokenOut(BaseModel):
+class LoginOut(BaseModel):
     access_token: str
     token_type: str = "bearer"
+    user: UserOut
 
 
 def user_out(doc: dict) -> UserOut:
