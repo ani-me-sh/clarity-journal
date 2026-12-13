@@ -1,7 +1,9 @@
 import { Navigate, Route, Routes } from 'react-router'
 import ProtectedRoute from './auth/ProtectedRoute.jsx'
 import Layout from './components/Layout.jsx'
-import Home from './pages/Home.jsx'
+import Entry from './pages/Entry.jsx'
+import Habits from './pages/Habits.jsx'
+import Journal from './pages/Journal.jsx'
 import Login from './pages/Login.jsx'
 import Register from './pages/Register.jsx'
 
@@ -18,7 +20,9 @@ export default function App() {
           </ProtectedRoute>
         }
       >
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Journal />} />
+        <Route path="/entries/:id" element={<Entry />} />
+        <Route path="/habits" element={<Habits />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

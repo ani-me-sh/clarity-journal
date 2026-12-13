@@ -2,7 +2,10 @@ import { NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { Button } from './ui.jsx'
 
-const links = [{ to: '/', label: 'Home' }]
+const links = [
+  { to: '/', label: 'Journal' },
+  { to: '/habits', label: 'Habits' },
+]
 
 export default function Layout() {
   const { user, logout } = useAuth()
