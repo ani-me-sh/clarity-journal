@@ -11,11 +11,32 @@ export default function Entry() {
   const [error, setError] = useState('')
   const [confirming, setConfirming] = useState(false)
 
+  const status = entry?.analysis_status
+
   useEffect(() => {
     api(`/api/entries/${id}`)
       .then(setEntry)
       .catch((err) => setError(err.message))
   }, [id])
+
+  // Poll while the worker has the job: the request that saved the entry returned long ago.
+  useEffect(() => {
+    if (status !== 'queued' && status !== 'running') return
+    const timer = setTimeout(() => {
+      api(`/api/entries/${id}`)
+        .then(setEntry)
+        .catch((err) => setError(err.message))
+    }, 2000)
+    return () => clearTimeout(timer)
+  }, [id, status, entry])
+
+  async function onRetry() {
+    try {
+      setEntry(await api(`/api/entries/${id}/analyze`, { method: 'POST' }))
+    } catch (err) {
+      setError(err.message)
+    }
+  }
 
   async function onDelete() {
     try {
@@ -59,7 +80,7 @@ export default function Entry() {
         </Card>
         <Card>
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">Analysis</h2>
-          <AnalysisView entry={entry} />
+          <AnalysisView entry={entry} onRetry={onRetry} />
         </Card>
       </div>
     </div>

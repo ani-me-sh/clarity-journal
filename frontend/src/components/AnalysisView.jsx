@@ -18,13 +18,21 @@ function List({ title, items }) {
   )
 }
 
-export default function AnalysisView({ entry }) {
-  if (entry.analysis_status === 'failed') {
-    return <p className="text-sm text-red-700">Analysis failed: {entry.analysis_error}</p>
+export default function AnalysisView({ entry, onRetry }) {
+  const status = entry.analysis_status
+  if (status === 'queued') return <p className="text-sm text-stone-500">Waiting in the queue…</p>
+  if (status === 'running') return <p className="animate-pulse text-sm text-stone-500">Analysing your entry…</p>
+  if (status === 'failed') {
+    return (
+      <div className="space-y-2">
+        <p className="text-sm text-red-700">Analysis failed: {entry.analysis_error}</p>
+        <button onClick={onRetry} className="text-sm underline">
+          Try again
+        </button>
+      </div>
+    )
   }
-  if (entry.analysis_status !== 'done') {
-    return <p className="text-sm text-stone-500">No analysis for this entry.</p>
-  }
+  if (status !== 'done') return <p className="text-sm text-stone-500">No analysis for this entry.</p>
 
   const a = entry.analysis
   return (

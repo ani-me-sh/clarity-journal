@@ -50,6 +50,9 @@ async def ensure_indexes() -> None:
     await db.sessions.create_index("expires_at", expireAfterSeconds=0)
     await db.sessions.create_index("user_id")
     await db.login_attempts.create_index("expires_at", expireAfterSeconds=0)
+    # The worker's "oldest due queued job" query, and the per-user daily cap count.
+    await db.jobs.create_index([("status", 1), ("next_run_at", 1)])
+    await db.jobs.create_index([("user_id", 1), ("kind", 1), ("created_at", 1)])
 
 
 async def ping() -> bool:

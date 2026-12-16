@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
@@ -7,6 +8,7 @@ from fastapi.responses import JSONResponse
 from app import db
 from app.auth.routes import router as auth_router
 from app.habits.routes import router as habits_router
+from app.jobs.worker import run_worker
 from app.journals.routes import router as entries_router
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(message)s")
@@ -18,7 +20,11 @@ async def lifespan(app: FastAPI):
     # Runs once at startup (before the first request) and once at shutdown.
     await db.connect()
     await db.ensure_indexes()
+    worker = asyncio.create_task(run_worker())  # runs alongside request handling, same event loop
     yield
+    worker.cancel()  # an interrupted job stays 'running' and is re-queued on the next start
+    with suppress(asyncio.CancelledError):
+        await worker
     await db.close()
 
 

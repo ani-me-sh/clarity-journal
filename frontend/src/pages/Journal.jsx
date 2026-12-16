@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { api } from '../api/client.js'
+import StatusBadge from '../components/StatusBadge.jsx'
 import { Button, Card, ErrorBox } from '../components/ui.jsx'
 
 // "YYYY-MM-DD" for the browser's local day (en-CA happens to format dates that way).
@@ -58,7 +59,7 @@ export default function Journal() {
           />
           <ErrorBox error={error} />
           <Button type="submit" disabled={busy || !text.trim()}>
-            {busy ? 'Saving and analysing…' : 'Save entry'}
+            {busy ? 'Saving…' : 'Save entry'}
           </Button>
         </form>
       </Card>
@@ -73,7 +74,9 @@ export default function Journal() {
                 to={`/entries/${entry.id}`}
                 className="block rounded-lg border border-stone-200 bg-white p-3 hover:border-stone-400"
               >
-                <span className="text-sm font-medium">{entry.entry_date}</span>
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  {entry.entry_date} <StatusBadge status={entry.analysis_status} />
+                </span>
                 <p className="text-sm text-stone-600">{entry.preview}</p>
               </Link>
             </li>

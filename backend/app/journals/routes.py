@@ -1,5 +1,3 @@
-import logging
-import time
 from datetime import UTC, date, datetime
 from typing import Annotated
 
@@ -10,6 +8,7 @@ from app.config import settings
 from app.days import local_today
 from app.db import get_db
 from app.ids import oid_or_404
+from app.jobs import queue
 from app.journals.models import (
     EntryIn,
     EntryOut,
@@ -17,12 +16,16 @@ from app.journals.models import (
     entry_out,
     entry_summary,
 )
-from app.llm.errors import describe_error
-from app.llm.extract import extract
-
-log = logging.getLogger("clarity")
 
 router = APIRouter(prefix="/api/entries", tags=["entries"])
+
+
+async def check_daily_cap(user: dict) -> None:
+    if await queue.count_today(user, "analyze_entry") >= settings.daily_analyses_per_user:
+        raise HTTPException(
+            status.HTTP_429_TOO_MANY_REQUESTS,
+            f"Daily analysis limit reached ({settings.daily_analyses_per_user}). Try again tomorrow.",
+        )
 
 
 @router.post("", status_code=status.HTTP_201_CREATED)
@@ -31,25 +34,34 @@ async def create_entry(body: EntryIn, user: CurrentUser) -> EntryOut:
     entry_date = body.entry_date or today
     if entry_date > today:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Entry date can't be in the future")
+    await check_daily_cap(user)
     doc = {
         "user_id": user["_id"],
         "entry_date": entry_date.isoformat(),  # "YYYY-MM-DD" in the user's timezone; sorts like a date
         "text": body.text.strip(),
         "created_at": datetime.now(UTC),
+        "analysis_status": "queued",
     }
-
-    # Naive on purpose: the request waits for the LLM. Lesson 6.1 moves this to a background job.
-    habits = await get_db().habits.find({"user_id": user["_id"], "active": True}).to_list()
-    started = time.perf_counter()
-    try:
-        analysis = await extract(doc["text"], habits)
-        doc.update(analysis_status="done", analysis=analysis, provider="local", model=settings.llm_extract_model)
-    except Exception as exc:  # whatever the LLM does, the entry itself is still saved
-        doc.update(analysis_status="failed", analysis_error=describe_error(exc))
-    log.info("[llm] extraction %s in %.1fs", doc["analysis_status"], time.perf_counter() - started)
-
     result = await get_db().entries.insert_one(doc)
     doc["_id"] = result.inserted_id
+    # No LLM here: the worker picks this up. The response returns in milliseconds.
+    await queue.enqueue("analyze_entry", user["_id"], doc["_id"])
+    return entry_out(doc)
+
+
+@router.post("/{entry_id}/analyze", status_code=status.HTTP_202_ACCEPTED)
+async def reanalyze_entry(entry_id: str, user: CurrentUser) -> EntryOut:
+    """Queue the analysis again, e.g. after it failed because Ollama wasn't running."""
+    entries = get_db().entries
+    doc = await entries.find_one({"_id": oid_or_404(entry_id), "user_id": user["_id"]})
+    if doc is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Entry not found")
+    if doc["analysis_status"] in ("queued", "running"):
+        return entry_out(doc)
+    await check_daily_cap(user)
+    await entries.update_one({"_id": doc["_id"]}, {"$set": {"analysis_status": "queued", "analysis_error": None}})
+    await queue.enqueue("analyze_entry", user["_id"], doc["_id"])
+    doc.update(analysis_status="queued", analysis_error=None)
     return entry_out(doc)
 
 
