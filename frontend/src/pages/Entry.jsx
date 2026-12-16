@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { api } from '../api/client.js'
+import AnalysisView from '../components/AnalysisView.jsx'
 import { Button, Card, ErrorBox } from '../components/ui.jsx'
 
 export default function Entry() {
@@ -49,10 +50,18 @@ export default function Entry() {
           </Button>
         )}
       </div>
-      <Card>
-        <h1 className="mb-3 text-sm font-semibold uppercase tracking-wide text-stone-500">{entry.entry_date}</h1>
-        <p className="whitespace-pre-wrap leading-relaxed">{entry.text}</p>
-      </Card>
+      <h1 className="text-sm font-semibold uppercase tracking-wide text-stone-500">{entry.entry_date}</h1>
+      {/* Side by side: what you wrote, and what the model made of it. */}
+      <div className="grid gap-4 md:grid-cols-2">
+        <Card>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">Your words</h2>
+          <p className="whitespace-pre-wrap leading-relaxed">{entry.text}</p>
+        </Card>
+        <Card>
+          <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-stone-500">Analysis</h2>
+          <AnalysisView entry={entry} />
+        </Card>
+      </div>
     </div>
   )
 }

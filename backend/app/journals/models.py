@@ -22,6 +22,10 @@ class EntryOut(BaseModel):
     text: str
     created_at: datetime
     analysis_status: str
+    analysis: dict | None = None  # validated by llm/schemas.py before it was stored
+    analysis_error: str | None = None
+    provider: str | None = None
+    model: str | None = None
 
 
 def entry_summary(doc: dict) -> EntrySummary:
@@ -43,4 +47,8 @@ def entry_out(doc: dict) -> EntryOut:
         text=doc["text"],
         created_at=doc["created_at"],
         analysis_status=doc["analysis_status"],
+        analysis=doc.get("analysis"),
+        analysis_error=doc.get("analysis_error"),
+        provider=doc.get("provider"),
+        model=doc.get("model"),
     )

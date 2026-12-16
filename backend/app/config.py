@@ -17,6 +17,10 @@ class Settings(BaseSettings):
     cookie_secure: bool = False  # true in production (HTTPS only)
     app_origin: str = "http://localhost:5173"  # where the browser app lives; checked on refresh/logout
 
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    llm_extract_model: str = Field(min_length=1)  # an Ollama tag from `ollama list`, e.g. qwen3:8b
+    llm_timeout_seconds: int = Field(default=180, ge=5)  # the first call also loads the model into VRAM
+
 
 def load_settings() -> Settings:
     try:

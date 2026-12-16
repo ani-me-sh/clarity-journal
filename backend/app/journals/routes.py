@@ -1,9 +1,12 @@
+import logging
+import time
 from datetime import UTC, date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Query, Response, status
 
 from app.auth.deps import CurrentUser
+from app.config import settings
 from app.days import local_today
 from app.db import get_db
 from app.ids import oid_or_404
@@ -14,6 +17,10 @@ from app.journals.models import (
     entry_out,
     entry_summary,
 )
+from app.llm.errors import describe_error
+from app.llm.extract import extract
+
+log = logging.getLogger("clarity")
 
 router = APIRouter(prefix="/api/entries", tags=["entries"])
 
@@ -29,8 +36,18 @@ async def create_entry(body: EntryIn, user: CurrentUser) -> EntryOut:
         "entry_date": entry_date.isoformat(),  # "YYYY-MM-DD" in the user's timezone; sorts like a date
         "text": body.text.strip(),
         "created_at": datetime.now(UTC),
-        "analysis_status": "none",
     }
+
+    # Naive on purpose: the request waits for the LLM. Lesson 6.1 moves this to a background job.
+    habits = await get_db().habits.find({"user_id": user["_id"], "active": True}).to_list()
+    started = time.perf_counter()
+    try:
+        analysis = await extract(doc["text"], habits)
+        doc.update(analysis_status="done", analysis=analysis, provider="local", model=settings.llm_extract_model)
+    except Exception as exc:  # whatever the LLM does, the entry itself is still saved
+        doc.update(analysis_status="failed", analysis_error=describe_error(exc))
+    log.info("[llm] extraction %s in %.1fs", doc["analysis_status"], time.perf_counter() - started)
+
     result = await get_db().entries.insert_one(doc)
     doc["_id"] = result.inserted_id
     return entry_out(doc)

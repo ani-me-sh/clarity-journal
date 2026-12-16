@@ -58,7 +58,7 @@ export default function Journal() {
           />
           <ErrorBox error={error} />
           <Button type="submit" disabled={busy || !text.trim()}>
-            {busy ? 'Saving…' : 'Save entry'}
+            {busy ? 'Saving and analysing…' : 'Save entry'}
           </Button>
         </form>
       </Card>
