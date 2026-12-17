@@ -19,6 +19,7 @@ class Settings(BaseSettings):
 
     ollama_base_url: str = "http://127.0.0.1:11434"
     llm_extract_model: str = Field(min_length=1)  # an Ollama tag from `ollama list`, e.g. qwen3:8b
+    llm_coach_model: str = Field(min_length=1)
     llm_timeout_seconds: int = Field(default=180, ge=5)  # the first call also loads the model into VRAM
 
     daily_analyses_per_user: int = Field(default=20, ge=1)

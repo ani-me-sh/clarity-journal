@@ -4,6 +4,12 @@ const STATUS_STYLES = {
   not_mentioned: 'bg-stone-100 text-stone-500',
 }
 
+const SECTION_TITLES = {
+  encourage: 'Encouragement',
+  habit_coach: 'Habit coach',
+  obstacles: 'Obstacles & direction',
+}
+
 function List({ title, items }) {
   if (!items?.length) return null
   return (
@@ -35,8 +41,17 @@ export default function AnalysisView({ entry, onRetry }) {
   if (status !== 'done') return <p className="text-sm text-stone-500">No analysis for this entry.</p>
 
   const a = entry.analysis
+  const sections = a.sections || {}
   return (
     <div className="space-y-4">
+      {sections.concern_note && (
+        <p className="rounded-lg bg-sky-50 p-3 text-sm text-sky-900">
+          {sections.concern_note}{' '}
+          <a href="https://findahelpline.com" target="_blank" rel="noreferrer" className="underline">
+            Find a helpline
+          </a>
+        </p>
+      )}
       <p className="leading-relaxed">{a.summary}</p>
       {a.mood && <p className="text-sm text-stone-500">Mood: {'●'.repeat(a.mood) + '○'.repeat(5 - a.mood)}</p>}
       <List title="Went well" items={a.positives} />
@@ -59,9 +74,23 @@ export default function AnalysisView({ entry, onRetry }) {
       )}
       <List title="Habits to consider" items={a.suggested_habits} />
       <List title="Worth noticing" items={a.concerns.map((c) => c.text)} />
-      <p className="border-t border-stone-100 pt-2 text-xs text-stone-400">
-        {entry.provider} · {entry.model}
-      </p>
+      {/* Only the agents the router chose have a section. */}
+      {Object.entries(SECTION_TITLES).map(
+        ([key, title]) =>
+          sections[key] && (
+            <div key={key} className="rounded-lg bg-stone-50 p-3">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-stone-500">{title}</h3>
+              <p className="mt-1 text-sm leading-relaxed">{sections[key]}</p>
+            </div>
+          ),
+      )}
+      <div className="border-t border-stone-100 pt-2 text-xs text-stone-400">
+        {(a.nodes || []).map((n) => (
+          <div key={n.node}>
+            {n.node}: {n.provider} · {n.model} · {n.seconds}s
+          </div>
+        ))}
+      </div>
     </div>
   )
 }
